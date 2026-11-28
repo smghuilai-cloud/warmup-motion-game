@@ -1,0 +1,16 @@
+{
+  "name": "warmup-motion-game",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A camera-controlled warm-up game built around the WarmUp TV video.",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs",
+    "test": "node tests/run.mjs",
+    "capture": "node scripts/capture.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "1.1.0"
+  }
+}

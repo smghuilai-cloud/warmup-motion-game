@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>MediaPipe self test</title>
+  <style>
+    body { background:#071014; color:#f7f2e8; font:14px/1.5 monospace; padding:24px; }
+    pre { white-space:pre-wrap; }
+    img { max-width:520px; border:1px solid #333; }
+  </style>
+</head>
+<body>
+  <h1>MediaPipe self test</h1>
+  <p id="status">loading…</p>
+  <img id="hand" src="./media/test-hand.jpg" alt="test hand" />
+  <img id="body" src="./media/test-body.jpg" alt="test body" />
+  <pre id="out"></pre>
+  <script type="module">
+    const status = document.getElementById('status');
+    const out = document.getElementById('out');
+    try {
+      const vision = await import('./vendor/vision_bundle.mjs');
+      const fileset = await vision.FilesetResolver.forVisionTasks(new URL('./wasm', location.href).href);
+      const hand = await vision.HandLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: new URL('./models/hand_landmarker.task', location.href).href, delegate: 'CPU' },
+        runningMode: 'IMAGE',
+        numHands: 2,
+      });
+      const pose = await vision.PoseLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: new URL('./models/pose_landmarker_lite.task', location.href).href, delegate: 'CPU' },
+        runningMode: 'IMAGE',
+        numPoses: 1,
+      });
+      const img = document.getElementById('hand');
+      const bodyImg = document.getElementById('body');
+      await Promise.all([img.decode(), bodyImg.decode()]);
+      const handRes = hand.detect(img);
+      const handPoseRes = pose.detect(img);
+      const bodyPoseRes = pose.detect(bodyImg);
+      const { handFeatures, poseFeatures, mirrorLandmarks } = await import('./src/motion/landmarks.js');
+      const feats = (handRes.landmarks || []).map((lm) => handFeatures(lm));
+      const bodyLm = bodyPoseRes.landmarks?.[0] ? mirrorLandmarks(bodyPoseRes.landmarks[0]) : null;
+      const bodyPose = bodyLm ? poseFeatures(bodyLm) : null;
+      const data = {
+        hands: (handRes.landmarks || []).length,
+        handedness: (handRes.handedness || []).map((h) => h[0]?.categoryName + ':' + Math.round((h[0]?.score || 0) * 100)),
+        handPoints: (handRes.landmarks || []).map((lm) => lm.length),
+        features: feats.map((f) => ({
+          open: f.open,
+          fist: f.fist,
+          point: f.point,
+          victory: f.victory,
+          palm: { x: Number(f.palm.x.toFixed(3)), y: Number(f.palm.y.toFixed(3)) },
+          scale: Number(f.scale.toFixed(4)),
+        })),
+        poseOnHand: (handPoseRes.landmarks || []).length,
+        bodyPose: Boolean(bodyPose),
+        bodyPoints: bodyLm?.length || 0,
+        legsVisible: bodyPose?.legsVisible ?? false,
+        torso: bodyPose ? Number(bodyPose.torso.toFixed(4)) : null,
+        kneeY: bodyLm ? [bodyLm[25].y.toFixed(3), bodyLm[26].y.toFixed(3)] : null,
+        ankleY: bodyLm ? [bodyLm[27].y.toFixed(3), bodyLm[28].y.toFixed(3)] : null,
+      };
+      status.textContent = 'done';
+      out.textContent = JSON.stringify(data, null, 2);
+      window.__selftest = data;
+    } catch (err) {
+      status.textContent = 'error';
+      out.textContent = err.stack || String(err);
+      window.__selftest = { error: String(err) };
+    }
+  </script>
+</body>
+</html>

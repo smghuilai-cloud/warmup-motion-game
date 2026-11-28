@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#061014" />
+  <title>MOVE! 体感热身秀</title>
+  <meta name="description" content="用摄像头识别双手和双腿，跟着热身视频完成拍手、出拳、高抬腿等动作。" />
+  <meta property="og:title" content="MOVE! 体感热身秀" />
+  <meta property="og:description" content="用摄像头玩的热身游戏：拍手、出拳、高抬腿。视频里的口令一出现，跟着做就行。" />
+  <meta property="og:image" content="./media/poster.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23061014'/%3E%3Crect x='10' y='10' width='44' height='44' fill='%23d8ff3e'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app">
+    <video id="warmup" class="warmup" src="./media/warmup.mp4" poster="./media/poster.jpg" preload="metadata" playsinline loop muted></video>
+    <div class="video-veil"></div>
+    <div class="grain"></div>
+    <canvas id="fx" class="fx"></canvas>
+
+    <header id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div class="brand">
+          <span class="brand-mark">MOVE!</span>
+          <span class="brand-sub">体感热身秀</span>
+        </div>
+        <div class="score-card">
+          <div class="score-label">SCORE</div>
+          <div id="score" class="score">0</div>
+          <div class="combo-row">
+            <div class="combo-bar"><i id="combo-fill"></i></div>
+            <span id="combo">连击 0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="round-line">
+          <span id="round-no">01 / 10</span>
+          <span id="set-label">SET 1</span>
+        </div>
+        <div class="progress"><i id="progress-fill"></i></div>
+        <div class="time-row">
+          <span id="time">0:00</span>
+          <span id="mode-label">QUICK SET</span>
+          <span id="time-total">3:15</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-share" class="icon-btn" aria-label="分享游戏链接" title="分享"></button>
+        <button id="btn-fullscreen" class="icon-btn js-fs" aria-label="进入全屏" title="全屏 (F)"></button>
+        <button id="btn-sound" class="icon-btn" aria-label="开关声音"></button>
+        <button id="btn-pause" class="icon-btn" aria-label="暂停"></button>
+      </div>
+    </header>
+
+    <div id="move-card" class="move-card hidden">
+      <div class="move-icon" id="move-icon"></div>
+      <div class="move-copy">
+        <div class="move-kicker"><span id="move-no">01</span><span>NOW</span></div>
+        <div class="move-en" id="move-en">CLAP</div>
+        <div class="move-zh" id="move-zh">拍手</div>
+        <div class="move-hint" id="move-hint"></div>
+        <div class="pips" id="pips"></div>
+      </div>
+      <div class="move-count"><b id="move-count">0</b><span>/ <i id="move-target">8</i></span></div>
+    </div>
+
+    <aside id="camera-panel" class="camera-panel hidden">
+      <canvas id="camera-canvas"></canvas>
+      <div class="cam-head">
+        <span>CAMERA</span>
+        <span class="live-dot"></span>
+        <span id="cam-fps">LIVE</span>
+      </div>
+      <div class="cam-foot">
+        <span id="chip-hands" class="chip">双手 --</span>
+        <span id="chip-legs" class="chip">双腿 --</span>
+      </div>
+      <button id="cam-expand" class="cam-expand" aria-label="放大摄像头">+</button>
+    </aside>
+
+    <div id="feedback" class="feedback" aria-live="polite"></div>
+    <div id="hint" class="hint"></div>
+    <button id="btn-skip-intro" class="skip-intro hidden">跳过片头 <span>→</span></button>
+    <div id="banner" class="banner"></div>
+    <div id="toast" class="toast"></div>
+    <div id="countdown" class="countdown hidden"></div>
+
+    <section id="screen-menu" class="screen menu">
+      <div class="menu-actions">
+        <button id="btn-fs-menu" class="round-btn js-fs" aria-label="进入全屏" title="全屏 (F)"></button>
+        <button id="btn-share-menu" class="round-btn" aria-label="分享游戏链接" title="分享"></button>
+      </div>
+      <div class="menu-top">
+        <div class="menu-eyebrow"><span class="dot"></span> CAMERA MOTION GAME</div>
+        <h1 class="menu-title">MOVE<span class="bang">!</span></h1>
+        <div class="menu-subtitle">体感热身秀</div>
+      </div>
+
+      <div class="menu-body">
+        <div class="menu-copy">
+          <p class="lede">跟着视频动起来。摄像头会认出你的<strong>双手</strong>和<strong>双腿</strong>。</p>
+          <p class="lede-sub">拍手、出拳、摇手指、原地高抬腿。视频让你做什么，你就做什么。</p>
+
+          <div class="mode-list">
+            <button class="mode-card" data-mode="quick">
+              <span class="mode-index">01</span>
+              <span class="mode-main">
+                <span class="mode-name">快速热身</span>
+                <span class="mode-en">QUICK SET · 3 MIN</span>
+                <span class="mode-desc">第一组 · 10 个动作</span>
+              </span>
+              <span class="mode-go" aria-hidden="true">→</span>
+            </button>
+            <button class="mode-card" data-mode="full">
+              <span class="mode-index">02</span>
+              <span class="mode-main">
+                <span class="mode-name">完整挑战</span>
+                <span class="mode-en">FULL SHOW · 6 MIN</span>
+                <span class="mode-desc">两组 · 20 个动作</span>
+              </span>
+              <span class="mode-go" aria-hidden="true">→</span>
+            </button>
+          </div>
+
+          <div class="menu-note">
+            <span class="note-line"></span>
+            <span>画面不会离开你的电脑 · 第一次需要允许摄像头 · 没有摄像头也能用空格继续</span>
+          </div>
+        </div>
+
+        <div class="menu-media">
+          <div class="media-frame">
+            <img src="./media/poster.jpg" alt="热身视频画面" />
+            <div class="media-badge">WARM UP TV</div>
+            <div class="media-caption">
+              <span class="caption-en">10 MOVES</span>
+              <span class="caption-zh">手 + 腿 · 实时识别</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-foot">
+        <span>OPEN SOURCE HANDS · MEDIAPIPE</span>
+        <span>本地运行 · 视频不上传</span>
+      </div>
+    </section>
+
+    <section id="screen-setup" class="screen setup hidden">
+      <div class="setup-copy">
+        <div class="eyebrow">CAMERA CHECK</div>
+        <h2>让摄像头<br />看清你</h2>
+        <p class="setup-lede">退后一步，站进画面。双手举到胸口以上，膝盖和脚踝尽量入镜。</p>
+
+        <ul class="checks">
+          <li id="check-hands" class="check"><span class="check-dot"></span><span class="check-text">双手</span><span class="check-state">检测中</span></li>
+          <li id="check-legs" class="check"><span class="check-dot"></span><span class="check-text">双腿</span><span class="check-state">检测中</span></li>
+          <li id="check-light" class="check"><span class="check-dot"></span><span class="check-text">光线</span><span class="check-state">自动</span></li>
+        </ul>
+
+        <p id="setup-tip" class="setup-tip">看不到腿时，WALK 会自动改成摆臂；但能看到腿时识别会更准。</p>
+
+        <div class="setup-actions">
+          <button id="btn-begin" class="btn btn-primary" disabled>开始热身 <span>→</span></button>
+          <button id="btn-skip-camera" class="btn btn-ghost">不用摄像头</button>
+        </div>
+        <div id="model-progress" class="model-progress">
+          <div class="mp-row"><span id="mp-text">准备中</span><span id="mp-pct">0%</span></div>
+          <div class="mp-bar"><i id="mp-fill"></i></div>
+        </div>
+      </div>
+
+      <div class="setup-preview">
+        <canvas id="setup-canvas"></canvas>
+        <div class="setup-frame-corner tl"></div>
+        <div class="setup-frame-corner tr"></div>
+        <div class="setup-frame-corner bl"></div>
+        <div class="setup-frame-corner br"></div>
+        <div class="setup-badge">LIVE · 本地画面</div>
+        <div id="setup-status" class="setup-status">正在打开摄像头…</div>
+      </div>
+    </section>
+
+    <section id="screen-pause" class="screen modal hidden">
+      <div class="modal-card">
+        <div class="eyebrow">PAUSED</div>
+        <h2>暂停一下</h2>
+        <p>视频和计分都停住了。准备好了就继续。</p>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn btn-primary">继续 <span>→</span></button>
+          <button id="btn-restart" class="btn btn-ghost">从头再来</button>
+          <button id="btn-quit" class="btn btn-quiet">退出到首页</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-results" class="screen results hidden">
+      <div class="results-head">
+        <div class="eyebrow">WARM-UP COMPLETE</div>
+        <h2>热身完成</h2>
+        <p id="results-sub">你跟着视频做完了整组动作。</p>
+      </div>
+
+      <div class="results-main">
+        <div class="rank-block">
+          <div class="rank-label">RANK</div>
+          <div id="rank-letter" class="rank-letter">A</div>
+          <div id="rank-name" class="rank-name">状态火热</div>
+        </div>
+
+        <div class="results-score">
+          <div class="score-label">TOTAL SCORE</div>
+          <div id="final-score" class="final-score">0</div>
+          <div class="final-stats">
+            <div><b id="stat-reps">0</b><span>完成动作</span></div>
+            <div><b id="stat-completion">0%</b><span>目标完成度</span></div>
+            <div><b id="stat-quality">0%</b><span>动作质量</span></div>
+            <div><b id="stat-combo">0</b><span>最高连击</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="results-breakdown">
+        <div class="breakdown-head"><span>动作明细</span><span>REPS / TARGET</span></div>
+        <div id="breakdown-list" class="breakdown-list"></div>
+      </div>
+
+      <div class="results-actions">
+        <button id="btn-again" class="btn btn-primary">再来一次 <span>↻</span></button>
+        <button id="btn-change" class="btn btn-ghost">换个模式</button>
+        <button id="btn-share-results" class="btn btn-ghost">分享给朋友</button>
+        <span id="results-note" class="results-note"></span>
+      </div>
+    </section>
+
+    <section id="screen-error" class="screen modal hidden">
+      <div class="modal-card">
+        <div class="eyebrow">CAMERA OFFLINE</div>
+        <h2>摄像头没有打开</h2>
+        <p id="error-text">可能是权限被拒绝，或者没有可用的摄像头。</p>
+        <div class="modal-actions">
+          <button id="btn-retry" class="btn btn-primary">再试一次</button>
+          <button id="btn-fallback" class="btn btn-ghost">不用摄像头，继续</button>
+          <button id="btn-error-home" class="btn btn-quiet">回首页</button>
+        </div>
+      </div>
+    </section>
+
+    <video id="camera-source" class="camera-source" playsinline muted></video>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
