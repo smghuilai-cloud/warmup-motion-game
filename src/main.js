@@ -356,6 +356,7 @@ document.addEventListener('keydown', (e) => {
       game.forceRep(0.82);
     }
   } else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+    if (e.key === 'Escape' && document.fullscreenElement) return;
     if (game.phase === 'playing') game.pause();
     else if (game.phase === 'paused') game.resume();
   } else if (e.key === 'm' || e.key === 'M') {
