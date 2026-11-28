@@ -1,38 +1,35 @@
 # 把游戏发给别人玩
 
+**已经部署好的公开地址：**
+
+## <https://smghuilai-cloud.github.io/warmup-motion-game/>
+
+直接把这个链接发给朋友即可。手机或电脑打开后，允许摄像头，点一个模式就能玩。页面右上角也有分享按钮。
+
 摄像头只在 **HTTPS** 或 **localhost** 下工作。所以不能直接把 `E:\...` 的本地路径发给朋友——对方的浏览器会拒绝摄像头。需要把整个文件夹放到一个 HTTPS 静态网站上，或者用临时隧道。
 
 游戏已经改成**相对路径**，放在网站根目录或子目录（例如 GitHub Pages 的 `/warmup-motion-game/`）都能跑。
 
-## 方式 A：GitHub Pages（推荐，永久链接）
+## 方式 A：GitHub Pages（当前使用）
 
-适合：想有一个长期可用的网址，朋友点开就能玩。
+仓库：<https://github.com/smghuilai-cloud/warmup-motion-game>
 
-1. 在 GitHub 新建一个 **Public** 仓库，例如 `warmup-motion-game`。
-2. 把这个文件夹里的所有文件上传上去（GitHub Desktop 拖进去最简单；命令行见下）。
-3. 仓库 **Settings → Pages → Build and deployment**：
-   - Source 选 **GitHub Actions**（仓库里已经带了 `.github/workflows/pages.yml`）。
-   - 或者 Source 选 **Deploy from a branch**，分支 `main`，目录 `/ (root)`。
-4. 等 1–2 分钟，网址是：
-
-   ```
-   https://<你的用户名>.github.io/warmup-motion-game/
-   ```
-
-5. 用手机/另一台电脑打开，允许摄像头，试玩一局。
-
-命令行版本（在本目录）：
+以后改完代码，在本目录执行：
 
 ```bash
-git init -b main
 git add .
-git commit -m "MOVE! warm-up game"
-gh repo create <你的用户名>/warmup-motion-game --public --source=. --remote=origin --push
-gh api -X POST repos/<你的用户名>/warmup-motion-game/pages \
-  -f build_type=workflow
+git commit -m "update"
+git push
 ```
 
-> 文件夹约 97 MB，其中视频 45 MB、MediaPipe wasm/模型约 50 MB。GitHub Pages 单文件上限 100 MB、站点上限 1 GB，放得下。
+仓库里的 `.github/workflows/pages.yml` 会自动重新部署，网址不变。
+
+如果要给别的账号重新部署：
+
+1. 在 GitHub 新建一个 **Public** 仓库，例如 `warmup-motion-game`。
+2. 把这个文件夹里的所有文件上传上去。
+3. 仓库 **Settings → Pages → Build and deployment**：Source 选 **GitHub Actions**。
+4. 等 1–2 分钟，网址是 `https://<用户名>.github.io/warmup-motion-game/`。
 
 ## 方式 B：Netlify Drop（不用命令行）
 

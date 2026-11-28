@@ -1,7 +1,10 @@
 # HANDOVER — MOVE! 体感热身秀
 
 日期：2026-11-28  
-状态：**可玩原型，已通过无摄像头自动化验证；尚未用真人连续动作调过阈值。**
+状态：**已部署到 GitHub Pages，可发链接给别人玩；已通过无摄像头自动化验证，尚未用真人连续动作调过阈值。**
+
+在线地址：<https://smghuilai-cloud.github.io/warmup-motion-game/>  
+仓库：<https://github.com/smghuilai-cloud/warmup-motion-game>
 
 ## 1. 这次交付了什么
 
@@ -31,6 +34,8 @@
 | 姿态模型 | `selftest.html` + 真实人物画面 | 33 个点；该帧脚踝遮挡，`legsVisible=false` |
 | 视频 Range | Chrome seek 到 176s | 正常 |
 | 静态资源 | `/vendor`、`/wasm`、`/models`、`/media` | 200 / 可加载 |
+| 公开部署 | GitHub Pages `.../warmup-motion-game/` | 首页、模型、视频 Range、20 个回合均正常 |
+| 全屏 / 分享 | 代码 + 按钮 | 全屏在 headless 下被浏览器禁用，未在真实窗口验证；分享按钮会复制公网链接 |
 
 截图见 `docs/screenshots/`。
 
@@ -46,6 +51,8 @@
 3. **音压**：没有做 p90 / peak 测量；只做了主观音量控制。
 4. **Safari / Firefox**：只在 Chrome 158 验证。
 5. **手机摄像头**：手机布局只验证了 DOM，没有验证竖屏下的后置/前置摄像头切换。
+6. **全屏**：Chrome headless 不支持 Fullscreen API，按钮逻辑没有在真实窗口里点过；真实浏览器里 `F` 和右上角按钮走标准 `requestFullscreen`。
+7. **分享**：浏览器剪贴板/系统分享在 headless 下无法完整验证；公网链接本身已用 Chrome 打开并跑通。
 
 ## 4. 下一步优先级
 
@@ -86,6 +93,10 @@
 - 12:20 — 完成首页 / 校准 / HUD / 摄像头面板 / 暂停 / 结算。
 - 12:30 — Chrome 截图三轮，修正菜单背景、海报、暂停按钮、结果页数据。
 - 12:40 — 完整时间线 20/20 通过；整理 README / HANDOVER / CREDITS / 截图。
+- 13:05 — 增加全屏按钮、`F` 快捷键、自动全屏、分享按钮（首页 / HUD / 结算页）。
+- 13:10 — 资源路径改为相对路径，支持部署到 GitHub Pages 子目录；加 Pages workflow 和 `.nojekyll`。
+- 13:13 — 创建公开仓库并推送；GitHub Actions 部署成功。
+- 13:18 — 在公网地址用 Chrome 跑通首页、模型加载、游戏、暂停、结算、手机布局和 20 个回合，0 条 JS 异常。
 
 ## 8. 联系点 / 复现命令
 

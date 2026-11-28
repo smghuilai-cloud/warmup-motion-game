@@ -99,7 +99,23 @@ async function shareGame() {
       ? '链接已复制。但这是本机地址，别人打不开；部署到公网后用同一按钮分享。见 SHARE.md。'
       : '链接已复制，发给朋友吧。', 4200);
   } catch {
-    window.prompt('复制这个链接发给朋友：', url);
+    const ta = document.createElement('textarea');
+    ta.value = url;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch { copied = false; }
+    ta.remove();
+    if (copied) {
+      ui.toast(isLocalHost()
+        ? '已复制本机地址；别人打不开。部署到公网后再分享公网链接。'
+        : '链接已复制，发给朋友吧。', 4200);
+    } else {
+      ui.toast(`复制失败，手动复制：${url}`, 7000);
+    }
   }
 }
 

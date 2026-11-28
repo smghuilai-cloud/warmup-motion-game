@@ -6,7 +6,7 @@ const CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Ap
 const PORT = 9334;
 const PROFILE = path.resolve('ref/chrome-profile-capture');
 const OUT = path.resolve('ref/shots');
-const BASE = 'http://127.0.0.1:4173';
+const BASE = (process.env.BASE || 'http://127.0.0.1:4173').replace(/\/$/, '');
 
 await fs.rm(PROFILE, { recursive: true, force: true });
 await fs.mkdir(OUT, { recursive: true });
