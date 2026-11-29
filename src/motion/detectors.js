@@ -134,7 +134,7 @@ export class MoveDetector {
     // in the named vocabulary, so no round is impossible to score.
     if (!this.reps.length && moveId !== 'walk' && moveId !== 'clap' &&
       now - Math.max(st.lastRep, st.startedAt) > 3) {
-      const active = input.actors.find((a) => a.speed > 1.0);
+      const active = input.actors.find((a) => a.speed > 0.65);
       if (active) this.emit(moveId, active, 0.5, now, { fallback: true });
     }
 
