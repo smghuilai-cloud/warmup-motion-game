@@ -466,7 +466,7 @@ export class MoveDetector {
     }
 
     const d = Math.hypot(candidate.x - st.startX, candidate.y - st.startY);
-    if (d > 0.075 && candidate.speed > 0.35 && now - this.state.shake.last > 0.4) {
+    if (d > 0.075 && candidate.speed > 0.25 && now - this.state.shake.last > 0.4) {
       const q = 0.66 + clamp(d / 0.22, 0, 1) * 0.3;
       this.emit('shake', candidate, q, now, { swipe: true, distance: d });
       this.state.shake.last = now;
