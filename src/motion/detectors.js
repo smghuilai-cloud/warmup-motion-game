@@ -50,7 +50,9 @@ function freshState() {
       fallback: false,
     },
     fan: freshWave(),
+    fanWipe: { side: null, points: [] },
     shake: freshWave(),
+    shakeSwipe: { side: null, startX: 0, startY: 0, startT: -9 },
     bye: freshWave(),
     lastRep: -9,
     startedAt: -9,
@@ -97,12 +99,7 @@ export class MoveDetector {
         ({ progress, ...extra } = this.knock(input, now));
         break;
       case 'fan':
-        progress = this.waveMove('fan', input, now, {
-          minAmp: 0.05,
-          cooldown: 0.48,
-          height: 'mid',
-          open: true,
-        });
+        progress = this.fanMove(input, now);
         break;
       case 'punch':
         progress = this.punch(input, now);
@@ -111,12 +108,7 @@ export class MoveDetector {
         progress = this.slam(input, now);
         break;
       case 'shake':
-        progress = this.waveMove('shake', input, now, {
-          minAmp: 0.025,
-          cooldown: 0.4,
-          height: 'high',
-          point: true,
-        });
+        progress = this.shakeMove(input, now);
         break;
       case 'throw':
         progress = this.throwMove(input, now);
@@ -134,6 +126,16 @@ export class MoveDetector {
         break;
       default:
         break;
+    }
+
+    // Last-resort motion credit: if a hand is clearly moving but the strict
+    // gesture did not fire for three seconds, give one low-quality rep. This
+    // covers variants such as wiping a window or sliding a phone that are not
+    // in the named vocabulary, so no round is impossible to score.
+    if (!this.reps.length && moveId !== 'walk' && moveId !== 'clap' &&
+      now - Math.max(st.lastRep, st.startedAt) > 3) {
+      const active = input.actors.find((a) => a.speed > 1.0);
+      if (active) this.emit(moveId, active, 0.5, now, { fallback: true });
     }
 
     const since = now - Math.max(st.lastRep, st.startedAt);
@@ -344,6 +346,138 @@ export class MoveDetector {
   }
 
   // ------------------------------------------------------- fan / bye / shake
+  // FAN: fanning and window-wiping. The video's FAN clip mixes both, so accept
+  // a horizontal/vertical/circular wipe as well as the classic side-to-side fan.
+  fanMove(input, now) {
+    const wave = this.waveMove('fan', input, now, {
+      minAmp: 0.045,
+      cooldown: 0.45,
+      height: 'any',
+      open: true,
+    });
+    const wipe = this.wipeMove(input, now);
+    return Math.max(wave, wipe);
+  }
+
+  // SHAKE: finger wagging and the "slide a phone screen" motion from the clip.
+  shakeMove(input, now) {
+    const wave = this.waveMove('shake', input, now, {
+      minAmp: 0.022,
+      cooldown: 0.4,
+      height: 'high',
+      point: true,
+    });
+    const swipe = this.swipeMove(input, now);
+    return Math.max(wave, swipe);
+  }
+
+  // A window-cleaning wipe: open palm, back-and-forth or circular, any height
+  // between the face and the hips. Counts on one full reversal with enough
+  // cumulative travel. The classic fan path also satisfies this, but the
+  // shared cooldown prevents a double count.
+  wipeMove(input, now) {
+    const st = this.state.fanWipe;
+    const hipY = input.pose?.hipY ?? 0.7;
+    let candidate = null;
+    let best = -1;
+    for (const a of input.actors) {
+      if (a.y < 0.04 || a.y > hipY + 0.05) continue;
+      if (a.features && !(a.features.open || a.features.victory || a.features.point)) continue;
+      const score = a.conf ?? 0.5;
+      if (score > best) {
+        best = score;
+        candidate = a;
+      }
+    }
+    if (!candidate) {
+      st.side = null;
+      st.points = [];
+      return 0;
+    }
+    if (st.side !== candidate.side) {
+      st.side = candidate.side;
+      st.points = [];
+    }
+    st.points.push({ x: candidate.x, y: candidate.y, t: now });
+    st.points = st.points.filter((p) => now - p.t <= 0.9);
+    if (st.points.length < 4) return 0;
+
+    let travel = 0;
+    let turnsX = 0;
+    let turnsY = 0;
+    let lastDx = 0;
+    let lastDy = 0;
+    for (let i = 1; i < st.points.length; i += 1) {
+      const dx = st.points[i].x - st.points[i - 1].x;
+      const dy = st.points[i].y - st.points[i - 1].y;
+      travel += Math.hypot(dx, dy);
+      if (Math.abs(dx) > 0.012) {
+        const d = Math.sign(dx);
+        if (lastDx && d !== lastDx) turnsX += 1;
+        lastDx = d;
+      }
+      if (Math.abs(dy) > 0.012) {
+        const d = Math.sign(dy);
+        if (lastDy && d !== lastDy) turnsY += 1;
+        lastDy = d;
+      }
+    }
+
+    if (travel > 0.16 && turnsX + turnsY >= 1 && now - this.state.fan.last > 0.5) {
+      const q = 0.66 + clamp(travel / 0.42, 0, 1) * 0.32;
+      this.emit('fan', candidate, q, now, { wipe: true, travel, turns: turnsX + turnsY });
+      this.state.fan.last = now;
+      st.points = [];
+      return 1;
+    }
+    return 0;
+  }
+
+  // A single finger slide (the phone-screen clip), not just a back-and-forth
+  // wag. Accepts an extended index at chest height, or any pose wrist when the
+  // hand model is not available.
+  swipeMove(input, now) {
+    const st = this.state.shakeSwipe;
+    const hipY = input.pose?.hipY ?? 0.7;
+    let candidate = null;
+    let best = -1;
+    for (const a of input.actors) {
+      if (a.y < 0.04 || a.y > hipY + 0.05) continue;
+      if (a.features) {
+        const indexOut = a.features.fingers?.index && !a.features.fist;
+        if (!indexOut) continue;
+      }
+      const score = a.conf ?? 0.5;
+      if (score > best) {
+        best = score;
+        candidate = a;
+      }
+    }
+    if (!candidate) {
+      st.side = null;
+      return 0;
+    }
+    if (st.side !== candidate.side || now - st.startT > 0.9) {
+      st.side = candidate.side;
+      st.startX = candidate.x;
+      st.startY = candidate.y;
+      st.startT = now;
+      return 0;
+    }
+
+    const d = Math.hypot(candidate.x - st.startX, candidate.y - st.startY);
+    if (d > 0.075 && candidate.speed > 0.35 && now - this.state.shake.last > 0.4) {
+      const q = 0.66 + clamp(d / 0.22, 0, 1) * 0.3;
+      this.emit('shake', candidate, q, now, { swipe: true, distance: d });
+      this.state.shake.last = now;
+      st.startX = candidate.x;
+      st.startY = candidate.y;
+      st.startT = now;
+      return 1;
+    }
+    return 0;
+  }
+
   waveMove(key, input, now, opts) {
     const st = this.state[key];
     const shoulderY = input.pose?.shoulderY ?? 0.42;

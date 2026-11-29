@@ -48,10 +48,10 @@ node server.mjs
 | CLAP | 拍手 | 双手靠近再分开 |
 | POINT | 指天 | 食指伸出、手举过肩，保持约 0.3 秒 |
 | KNOCK | 敲两下 | 握拳向前敲两下 |
-| FAN | 扇风 | 张开手掌，在胸前左右扇动一个来回 |
+| FAN | 扇风 / 擦窗 | 张开手掌，左右扇动，或像擦窗户一样画圈 / 上下抹动 |
 | PUNCH | 出拳 | 握拳向镜头方向快速出击 |
 | FIST SLAM | 砸拳 | 握拳向下砸 |
-| SHAKE FINGER | 摇手指 | 食指立起，左右摇一个来回 |
+| SHAKE FINGER | 摇手指 / 滑屏 | 食指伸出左右摇，或像滑手机屏幕一样滑一下 |
 | THROW IT | 投出去 | 张开手向上 / 向前快速甩出 |
 | WALK | 原地高抬腿 | 左右膝盖交替抬高；看不到腿时改成摆臂 |
 | SAY BYE | 挥手告别 | 手举高，左右挥手一个来回 |
@@ -144,7 +144,7 @@ media/
 models/                 手部 + 姿态 .task 模型
 wasm/                   MediaPipe wasm
 vendor/                 MediaPipe vision bundle
-tests/                  18 个无浏览器单测
+tests/                  23 个无浏览器单测
 scripts/capture.mjs     用 Chrome CDP 截取各页面
 selftest.html           对静态图片跑模型的自测页
 docs/screenshots/       首页 / 校准 / 游戏 / 暂停 / 结算 / 手机截图
@@ -153,7 +153,7 @@ docs/screenshots/       首页 / 校准 / 游戏 / 暂停 / 结算 / 手机截�
 ## 开发与验证
 
 ```bash
-node tests/run.mjs        # 18 个单元测试
+node tests/run.mjs        # 23 个单元测试
 node server.mjs           # 本地服务
 node scripts/capture.mjs  # Chrome 截图 + 20 个时间线冒烟测试
 ```
@@ -168,7 +168,7 @@ C:\Program Files\Google\Chrome\Application\chrome.exe
 
 ### 已验证
 
-- 18 个单元测试全部通过：十个动作、腿部交替、静默误触、结算排名。
+- 23 个单元测试全部通过：十个动作、擦窗 / 滑屏变体、腿部交替、静默误触、结算排名。
 - Chrome headless 真实渲染：首页、校准页、游戏中、暂停、结算、390×844 手机布局，无 JS 异常。
 - 20 个视频口令全部映射到正确动作，完整时间线冒烟测试 `20 / 20`。
 - 对真实手部照片跑 MediaPipe：检测到 1 只手，并正确归类为 `open`。
@@ -194,3 +194,4 @@ C:\Program Files\Google\Chrome\Application\chrome.exe
 ## 许可与来源
 
 见 [CREDITS.md](CREDITS.md)。游戏代码为 MIT；视频素材由使用者提供，请自行确认其使用权限。
+

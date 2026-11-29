@@ -134,6 +134,58 @@ test('fan does not count a still open hand', () => {
   assert.equal(run('fan', frames).length, 0);
 });
 
+test('fan accepts a vertical window-wiping motion', () => {
+  const open = features({ open: true });
+  const frames = [];
+  let t = 0;
+  for (const y of [0.5, 0.56, 0.62, 0.56, 0.5, 0.56, 0.62]) {
+    frames.push(input((t += DT), [actor('right', 0.5, y, { features: open })]));
+  }
+  const reps = run('fan', frames);
+  assert.ok(reps.length >= 1, `wipe got ${reps.length}`);
+  assert.equal(reps[0].move, 'fan');
+  assert.equal(reps[0].wipe, true);
+});
+
+test('shake accepts a single finger swipe (phone screen)', () => {
+  const point = features({ point: true, fingers: { index: true } });
+  const frames = [];
+  let t = 0;
+  for (const x of [0.4, 0.45, 0.5, 0.55, 0.6]) {
+    frames.push(input((t += DT), [actor('right', x, 0.56, { features: point, speed: 0.8 })]));
+  }
+  const reps = run('shake', frames);
+  assert.equal(reps.length, 1);
+  assert.equal(reps[0].swipe, true);
+});
+
+test('shake does not count a still point', () => {
+  const point = features({ point: true, fingers: { index: true } });
+  const frames = [];
+  for (let i = 0; i < 40; i += 1) frames.push(input(i * DT, [actor('right', 0.5, 0.3, { features: point })]));
+  assert.equal(run('shake', frames).length, 0);
+});
+
+test('wipe still works when hand landmarks are missing (pose-only)', () => {
+  const frames = [];
+  let t = 0;
+  for (const y of [0.5, 0.56, 0.62, 0.56, 0.5, 0.56, 0.62]) {
+    frames.push(input((t += DT), [actor('right', 0.5, y, { source: 'pose' })]));
+  }
+  const reps = run('fan', frames);
+  assert.ok(reps.length >= 1);
+});
+
+test('phone swipe still works when hand landmarks are missing (pose-only)', () => {
+  const frames = [];
+  let t = 0;
+  for (const x of [0.4, 0.45, 0.5, 0.55, 0.6]) {
+    frames.push(input((t += DT), [actor('right', x, 0.56, { source: 'pose', speed: 0.8 })]));
+  }
+  const reps = run('shake', frames);
+  assert.equal(reps.length, 1);
+});
+
 test('walk counts alternating knee lifts', () => {
   const frames = [];
   let t = 0;

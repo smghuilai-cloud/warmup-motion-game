@@ -53,11 +53,11 @@ export const MOVES = {
   fan: {
     id: 'fan',
     en: 'FAN',
-    zh: '扇风',
-    hint: '张开手掌，在胸前左右扇动',
+    zh: '扇风 / 擦窗',
+    hint: '张开手掌，左右扇动，或像擦窗户一样画圈抹动',
     target: 10,
     icon: 'fan',
-    cue: '扇一扇，凉快',
+    cue: '扇一扇，擦一擦',
   },
   punch: {
     id: 'punch',
@@ -80,11 +80,11 @@ export const MOVES = {
   shake: {
     id: 'shake',
     en: 'SHAKE FINGER',
-    zh: '摇手指',
-    hint: '食指立起来，左右摇',
+    zh: '摇手指 / 滑屏',
+    hint: '食指伸出左右摇，或像滑手机屏幕一样滑一下',
     target: 8,
     icon: 'shake',
-    cue: '不不不',
+    cue: '不不不 / 滑一下',
   },
   throw: {
     id: 'throw',
